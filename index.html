@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusFlow - Productivity Tracker</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        * { transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+        .spreadsheet-container::-webkit-scrollbar { height: 6px; width: 6px; }
+        .spreadsheet-container::-webkit-scrollbar-track { background: transparent; }
+        .spreadsheet-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .dark .spreadsheet-container::-webkit-scrollbar-thumb { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans antialiased p-6 md:p-8">
+
+    <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 overflow-hidden flex items-center justify-center">
+            <img src="logo.png" alt="FocusFlow Logo" class="w-full h-full object-contain">
+        </div>
+        <div>
+            <span class="text-xl font-bold tracking-tight text-slate-800 dark:text-white">FocusFlow</span>
+        </div>
+    </div>
+
+    <main class="max-w-[1700px] mx-auto space-y-8">
+        
+        <!-- HEADER -->
+        <header class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight">Rancang Hari Terbaikmu, Raih Potensi Maksimal</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola struktur harian Anda dengan presisi. Setiap kotak adalah langkah progresif.</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden md:block">
+                    <div id="live-date" class="text-sm font-semibold">Memuat...</div>
+                    <div id="live-time" class="text-xs text-slate-400">00:00:00</div>
+                </div>
+                <button id="theme-toggle" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+                    <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- SPREADSHEET SECTION -->
+        <section class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-lg font-semibold text-slate-700 dark:text-slate-200">Perencanaan Aktivitas</h2>
+                
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <button onclick="navigateMonth(-1)" class="p-1 hover:text-brand-600"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                        <span id="current-month-display" class="text-xs font-bold min-w-[100px] text-center">Memuat...</span>
+                        <button onclick="navigateMonth(1)" class="p-1 hover:text-brand-600"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                    </div>
+                    <button onclick="clearAllRows()" class="px-4 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Reset Grid</button>
+                </div>
+            </div>
+
+            <div class="spreadsheet-container overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+                <table class="w-full text-left border-collapse min-w-[1200px]">
+                    <thead class="bg-slate-50 dark:bg-slate-800/50 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                        <tr class="border-b border-slate-200 dark:border-slate-800">
+                            <th rowspan="2" class="p-4 border-r border-slate-200 dark:border-slate-800">Nama Aktivitas</th>
+                            <th colspan="4" class="p-2 border-r border-slate-200 dark:border-slate-800 text-center">Minggu</th>
+                            <th colspan="4" class="p-2 border-r border-slate-200 dark:border-slate-800 text-center">Senin</th>
+                            <th colspan="4" class="p-2 border-r border-slate-200 dark:border-slate-800 text-center">Selasa</th>
+                            <th colspan="4" class="p-2 border-r border-slate-200 dark:border-slate-800 text-center">Rabu</th>
+                            <th colspan="4" class="p-2 border-r border-slate-200 dark:border-slate-800 text-center">Kamis</th>
+                            <th colspan="4" class="p-2 border-r border-slate-200 dark:border-slate-800 text-center">Jumat</th>
+                            <th colspan="4" class="p-2 border-r border-slate-200 dark:border-slate-800 text-center">Sabtu</th>
+                            <th rowspan="2" class="p-4 text-center">Aksi</th>
+                        </tr>
+                        <tr id="header-slots" class="border-b border-slate-200 dark:border-slate-800">
+                            <!-- JS will inject slot numbers here -->
+                        </tr>
+                    </thead>
+                    <tbody id="spreadsheet-body"></tbody>
+                </table>
+            </div>
+            <div class="mt-4">
+                <button onclick="addNewTask()" class="text-xs font-medium text-brand-600 hover:text-brand-700 flex items-center gap-1">
+                    <i data-lucide="plus" class="w-3 h-3"></i> Tambah Aktivitas Baru
+                </button>
+            </div>
+        </section>
+
+        <!-- STATS SECTION -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="col-span-2 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                <h2 class="text-sm font-semibold mb-4 text-slate-700 dark:text-slate-200">Efisiensi Harian</h2>
+                <div class="h-[200px]">
+                    <canvas id="productivityChart"></canvas>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-center items-center text-center">
+                <span class="text-xs font-medium text-slate-500 uppercase tracking-widest">Tuntas Mingguan</span>
+                <span id="progress-percentage" class="text-5xl font-bold my-4">0%</span>
+                <p id="progress-feedback" class="text-xs text-slate-400">Mulailah hari dengan komitmen.</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let tasks = [];
+        let currentYear = new Date().getFullYear();
+        let currentMonth = new Date().getMonth();
+        let monthlyRecord = {};
+        const daysOfWeek = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        let mainChart = null;
+
+        window.onload = function() {
+            renderHeaderSlots();
+            lucide.createIcons();
+            initTheme();
+            initChart();
+            loadMonthState();
+            setInterval(updateDateTime, 1000);
+        };
+
+        function renderHeaderSlots() {
+            const headerSlots = document.getElementById('header-slots');
+            let html = '';
+            for(let i=0; i<7; i++) {
+                for(let j=1; j<=4; j++) {
+                    html += `<th class="p-1 border-r border-slate-200 dark:border-slate-800 text-center text-[9px]">${j}</th>`;
+                }
+            }
+            headerSlots.innerHTML = html;
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            document.getElementById('live-date').textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('live-time').textContent = now.toLocaleTimeString('id-ID');
+        }
+
+        function initTheme() {
+            const isDark = localStorage.getItem('theme') === 'dark';
+            if (isDark) document.documentElement.classList.add('dark');
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+                updateChartData(); // refresh chart colors
+            });
+        }
+
+        function getMonthKey() { return `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`; }
+        function saveCurrentMonthState() { monthlyRecord[getMonthKey()] = JSON.parse(JSON.stringify(tasks)); }
+
+        function loadMonthState() {
+            document.getElementById('current-month-display').textContent = `${['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][currentMonth]} ${currentYear}`;
+            tasks = monthlyRecord[getMonthKey()] ? JSON.parse(JSON.stringify(monthlyRecord[getMonthKey()])) : initDefaultSpreadsheet();
+            renderSpreadsheet();
+            updateCalculations();
+            updateChartData();
+        }
+
+        function initDefaultSpreadsheet() {
+            const defaults = ["Mandi", "Belajar", "Ngaji", "Belajar hal baru", "Main catur", "Baca buku", "Olahraga", "Makan"];
+            return defaults.map(title => ({
+                id: Math.random().toString(36).substr(2, 9),
+                title: title,
+                isDefault: true,
+                completions: daysOfWeek.reduce((acc, day) => ({ ...acc, [day]: [false, false, false, false] }), {})
+            }));
+        }
+
+        function addNewTask() {
+            tasks.push({
+                id: Math.random().toString(36).substr(2, 9),
+                title: "Aktivitas Baru",
+                isDefault: false,
+                completions: daysOfWeek.reduce((acc, day) => ({ ...acc, [day]: [false, false, false, false] }), {})
+            });
+            renderSpreadsheet();
+            updateCalculations();
+            updateChartData();
+        }
+
+        function navigateMonth(dir) {
+            saveCurrentMonthState();
+            currentMonth += dir;
+            if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+            else if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+            loadMonthState();
+        }
+
+        function clearAllRows() {
+            if(confirm("Yakin ingin mereset grid ke daftar aktivitas standar?")) {
+                tasks = initDefaultSpreadsheet();
+                renderSpreadsheet();
+                updateCalculations();
+                updateChartData();
+            }
+        }
+
+        function renderSpreadsheet() {
+            const tbody = document.getElementById('spreadsheet-body');
+            tbody.innerHTML = '';
+            tasks.forEach((task, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50";
+                
+                const titleTd = document.createElement('td');
+                const titleInput = document.createElement('input');
+                titleInput.className = "w-full p-3 text-xs font-medium bg-transparent border-none focus:ring-0";
+                titleInput.value = task.title;
+                titleInput.oninput = (e) => { task.title = e.target.value; updateCalculations(); updateChartData(); };
+                titleTd.appendChild(titleInput);
+                tr.appendChild(titleTd);
+
+                daysOfWeek.forEach(day => {
+                    for (let s = 0; s < 4; s++) {
+                        const cell = document.createElement('td');
+                        cell.className = "border-r border-slate-200 dark:border-slate-800 text-center";
+                        const btn = document.createElement('button');
+                        btn.className = `w-4 h-4 rounded-sm border border-white ${task.completions[day][s] ? 'bg-brand-600' : 'bg-slate-200 dark:bg-slate-700'}`;
+                        btn.onclick = () => { task.completions[day][s] = !task.completions[day][s]; renderSpreadsheet(); updateCalculations(); updateChartData(); };
+                        cell.appendChild(btn);
+                        tr.appendChild(cell);
+                    }
+                });
+
+                const delTd = document.createElement('td');
+                delTd.className = "text-center p-3";
+                if (!task.isDefault) {
+                    delTd.innerHTML = `<button onclick="tasks.splice(${index}, 1); renderSpreadsheet(); updateCalculations(); updateChartData();" class="text-slate-400 hover:text-red-500"><i data-lucide="x" class="w-4 h-4"></i></button>`;
+                }
+                tr.appendChild(delTd);
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        function updateCalculations() {
+            let total = tasks.length * 28;
+            let checked = 0;
+            tasks.forEach(t => daysOfWeek.forEach(d => t.completions[d].forEach(s => s && checked++)));
+            const percent = total > 0 ? Math.round((checked / total) * 100) : 0;
+            document.getElementById('progress-percentage').textContent = percent + "%";
+            document.getElementById('progress-feedback').textContent = percent === 100 ? "Luar biasa, Sempurna!" : "Terus konsisten, Anda pasti bisa.";
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('productivityChart').getContext('2d');
+            mainChart = new Chart(ctx, {
+                type: 'line',
+                data: { labels: daysOfWeek, datasets: [{ data: [0,0,0,0,0,0,0], borderColor: '#3b82f6', tension: 0.3, fill: true, backgroundColor: 'rgba(59, 130, 246, 0.1)' }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function updateChartData() {
+            if (!mainChart) return;
+            mainChart.data.datasets[0].data = daysOfWeek.map(day => {
+                let count = 0; tasks.forEach(t => t.completions[day].forEach(s => s && count++));
+                return tasks.length > 0 ? Math.round((count / (tasks.length * 4)) * 100) : 0;
+            });
+            mainChart.update();
+        }
+    </script>
+</body>
+</html>
